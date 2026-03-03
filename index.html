@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CoinVault NG Mini App</title>
+  <style>
+    body { 
+      font-family: Arial, sans-serif; 
+      background: #1e1e2f; 
+      color: #fff; 
+      text-align: center; 
+      padding: 20px; 
+    }
+    h1 { color: #ff9500; }
+    button {
+      padding: 12px 24px;
+      margin: 8px;
+      background: #ff9500;
+      border: none;
+      color: #fff;
+      font-size: 16px;
+      cursor: pointer;
+      border-radius: 8px;
+    }
+    button:hover { background: #ffa733; }
+    #balance, #vip, #referrals { margin-top: 16px; font-size: 18px; }
+    input { padding: 8px; border-radius: 6px; border: none; margin: 8px 0; width: 200px; }
+    .section { margin: 20px 0; padding: 10px; border: 1px solid #333; border-radius: 10px; }
+  </style>
+</head>
+<body>
+
+  <h1>CoinVault NG</h1>
+  <p>Earn Coins, Invite Friends, Withdraw Rewards!</p>
+
+  <div class="section">
+    <h2>Tap Coins</h2>
+    <button onclick="tapCoins()">Tap Coins</button>
+    <div id="balance">Your balance: --</div>
+  </div>
+
+  <div class="section">
+    <h2>Referrals</h2>
+    <input type="text" id="referralCode" placeholder="Friend's ID">
+    <button onclick="addReferral()">Add Referral</button>
+    <div id="referrals">Total Referrals: --</div>
+  </div>
+
+  <div class="section">
+    <h2>Withdraw</h2>
+    <input type="number" id="withdrawAmount" placeholder="Amount to withdraw">
+    <button onclick="withdraw()">Request Withdraw</button>
+    <div id="withdrawStatus"></div>
+  </div>
+
+  <div class="section">
+    <h2>VIP Level</h2>
+    <div id="vip">VIP Level: --</div>
+  </div>
+
+  <script>
+    // Backend URL (your live backend)
+    const BACKEND_URL = 'https://coinvault-ng-3.onrender.com/api';
+
+    // Telegram user ID simulation (replace with Telegram WebApp ID in real app)
+    const userId = 1;
+
+    // Tap coins
+    async function tapCoins() {
+      try {
+        const res = await fetch(`${BACKEND_URL}/tap`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ userId })
+        });
+        const data = await res.json();
+        alert(`You earned ${data.coins} coins!`);
+        getBalance();
+      } catch (err) {
+        console.error(err);
+        alert('Error connecting to backend');
+      }
+    }
+
+    // Get user balance
+    async function getBalance() {
+      try {
+        const res = await fetch(`${BACKEND_URL}/users/${userId}`);
+        const data = await res.json();
+        document.getElementById('balance').innerText = `Your balance: ${data.balance} coins`;
+        document.getElementById('vip').innerText = `VIP Level: ${data.vip_level}`;
+      } catch (err) {
+        console.error(err);
+        document.getElementById('balance').innerText = 'Error fetching balance';
+      }
+    }
+
+    // Add referral
+    async function addReferral() {
+      const friendId = document.getElementById('referralCode').value;
+      if (!friendId) return alert('Enter friend ID');
+      try {
+        const res = await fetch(`${BACKEND_URL}/referral`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ userId, refereeId: friendId })
+        });
+        const data = await res.json();
+        alert(data.message);
+        getReferrals();
+      } catch (err) {
+        console.error(err);
+        alert('Error adding referral');
+      }
+    }
+
+    // Get referral count
+    async function getReferrals() {
+      try {
+        const res = await fetch(`${BACKEND_URL}/referral/${userId}`);
+        const data = await res.json();
+        document.getElementById('referrals').innerText = `Total Referrals: ${data.count}`;
+      } catch (err) {
+        console.error(err);
+        document.getElementById('referrals').innerText = 'Error fetching referrals';
+      }
+    }
+
+    // Withdraw
+    async function withdraw() {
+      const amount = document.getElementById('withdrawAmount').value;
+      if (!amount || amount <= 0) return alert('Enter valid amount');
+      try {
+        const res = await fetch(`${BACKEND_URL}/withdraw`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ userId, amount })
+        });
+        const data = await res.json();
+        document.getElementById('withdrawStatus').innerText = data.message;
+        getBalance();
+      } catch (err) {
+        console.error(err);
+        document.getElementById('withdrawStatus').innerText = 'Error processing withdraw';
+      }
+    }
+
+    // Load balance and referrals on page load
+    getBalance();
+    getReferrals();
+  </script>
+
+</body>
+</html>
